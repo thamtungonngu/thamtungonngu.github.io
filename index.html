@@ -21,10 +21,12 @@ body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink);backgrou
 a{color:inherit}
 .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
 header{border-bottom:3px solid var(--ink);background:var(--paper);position:sticky;top:0;z-index:10}
-.bar{display:flex;align-items:center;gap:12px;padding:12px 0}
+.bar{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
 .bar img{width:44px;height:44px}
 .brand{font-weight:800;letter-spacing:1.5px;text-transform:uppercase;font-size:17px;text-decoration:none}
 .brand small{display:block;font-weight:600;letter-spacing:0;text-transform:none;color:var(--grey);font-size:13px}
+.navlink{margin-left:auto;flex:0 0 auto;border:2.5px solid var(--ink);background:var(--mus);border-radius:30px;padding:6px 14px;font-weight:800;font-size:14px;text-decoration:none}
+.navlink:hover{background:var(--card)}
 .hero{padding:44px 0 26px;display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center}
 .hero h1{font-size:clamp(30px,5vw,50px);line-height:1.1;font-weight:800}
 .hero h1 s{font-family:'Courier Prime',monospace;color:var(--grey);text-decoration-color:var(--red);text-decoration-thickness:5px}
@@ -88,13 +90,14 @@ footer{border-top:3px solid var(--ink);padding:24px 0 40px;font-size:14px;color:
 .lb img{max-height:94vh;max-width:94vw;border-radius:10px}
 .lb button{position:absolute;background:var(--paper);border:3px solid var(--ink);border-radius:50%;width:48px;height:48px;font-size:22px;font-weight:800;cursor:pointer}
 .lb .x{top:16px;right:16px}.lb .p{left:12px;top:50%}.lb .n{right:12px;top:50%}
-@media (max-width:640px){.hero{grid-template-columns:1fr}.hero .logo{display:none}.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
+@media (max-width:640px){.brand{font-size:15px;letter-spacing:.5px}.hero{grid-template-columns:1fr}.hero .logo{display:none}.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
 </style>
 </head>
 <body>
 <header><div class="wrap bar">
   <img src="logo.svg" alt="">
   <a class="brand" href="#">Thám Tử Ngôn Ngữ<small>Mẹo tiếng Anh dễ nhớ</small></a>
+  <a class="navlink" id="dodung" href="do-dung/" hidden>Đồ dùng</a>
 </div></header>
 
 <main class="wrap">
@@ -126,6 +129,7 @@ footer{border-top:3px solid var(--ink);padding:24px 0 40px;font-size:14px;color:
 </div>
 
 <script src="data.js"></script>
+<script src="do-dung/san-pham.js"></script>
 <script>
 const CATS={all:'Tất cả',tv:'Từ vựng nâng cao',noi:'Nói & viết hay hơn',cn:'Từ chuyên ngành',idiom:'Idiom & cụm từ',nhac:'Học qua bài hát'};
 const P=window.POSTS, $=s=>document.querySelector(s);
@@ -219,6 +223,7 @@ document.onkeydown=e=>{if($('#lb').style.display!=='flex')return;if(e.key==='Esc
 let tx=0;$('#lb').addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
 $('#lb').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)lbGo(d<0?1:-1)});
 
+$('#dodung').hidden=!(window.SAN_PHAM||[]).length;
 renderGrid(); window.onhashchange=route; route();
 </script>
 </body>
