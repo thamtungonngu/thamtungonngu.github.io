@@ -35,6 +35,10 @@ header{border-bottom:3px solid var(--ink);background:var(--paper);position:stick
 .hero .logo{width:170px;height:170px}
 .stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .pill{background:var(--mus);border:2.5px solid var(--ink);border-radius:30px;padding:4px 14px;font-weight:800;font-size:14px}
+.dodung{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:14px 18px;margin-bottom:22px;text-decoration:none}
+.dodung:hover{box-shadow:5px 5px 0 var(--ink)}
+.dodung b{display:block;font-size:18px}
+.dodung .go{background:var(--red);color:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:7px 14px;font-weight:800;font-size:15px}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 22px}
 .search{flex:1 1 280px;border:3px solid var(--ink);border-radius:12px;padding:12px 16px;font:inherit;font-size:16px;background:var(--card)}
 .search:focus{outline:3px solid var(--mus)}
@@ -97,7 +101,7 @@ footer{border-top:3px solid var(--ink);padding:24px 0 40px;font-size:14px;color:
 <header><div class="wrap bar">
   <img src="logo.svg" alt="">
   <a class="brand" href="#">Thám Tử Ngôn Ngữ<small>Mẹo tiếng Anh dễ nhớ</small></a>
-  <a class="navlink" id="dodung" href="do-dung/" hidden>Đồ dùng</a>
+  <a class="navlink" href="do-dung/">Đồ dùng</a>
 </div></header>
 
 <main class="wrap">
@@ -110,6 +114,10 @@ footer{border-top:3px solid var(--ink);padding:24px 0 40px;font-size:14px;color:
       </div>
       <img class="logo" src="logo.svg" alt="Logo Thám Tử Ngôn Ngữ">
     </div>
+    <a class="dodung" href="do-dung/">
+      <span><b>Đồ dùng học tập</b>Mình không bán sách, mình chỉ share đồ dùng giúp mình học tốt.</span>
+      <span class="go">Xem đồ dùng →</span>
+    </a>
     <div class="tools">
       <input class="search" id="q" type="search" placeholder="Tìm từ, ví dụ: vital, idiom, email…" aria-label="Tìm bài">
       <div class="chips" id="chips"></div>
@@ -129,7 +137,6 @@ footer{border-top:3px solid var(--ink);padding:24px 0 40px;font-size:14px;color:
 </div>
 
 <script src="data.js"></script>
-<script src="do-dung/san-pham.js"></script>
 <script>
 const CATS={all:'Tất cả',tv:'Từ vựng nâng cao',noi:'Nói & viết hay hơn',cn:'Từ chuyên ngành',idiom:'Idiom & cụm từ',nhac:'Học qua bài hát'};
 const P=window.POSTS, $=s=>document.querySelector(s);
@@ -223,7 +230,6 @@ document.onkeydown=e=>{if($('#lb').style.display!=='flex')return;if(e.key==='Esc
 let tx=0;$('#lb').addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
 $('#lb').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)lbGo(d<0?1:-1)});
 
-$('#dodung').hidden=!(window.SAN_PHAM||[]).length;
 renderGrid(); window.onhashchange=route; route();
 </script>
 </body>
