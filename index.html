@@ -57,6 +57,16 @@ header{border-bottom:3px solid var(--ink);background:var(--paper);position:stick
 .tag{display:inline-block;background:var(--mus);border:2.5px solid var(--ink);border-radius:30px;padding:2px 12px;font-weight:800;font-size:13px;letter-spacing:.5px;margin-bottom:10px}
 .words{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 .word{font-family:'Courier Prime',monospace;font-size:17px;background:var(--card);border:2px dashed var(--ink);border-radius:8px;padding:4px 10px;color:var(--red)}
+button.word,.say{cursor:pointer;font-family:'Courier Prime',monospace}
+button.word{display:inline-flex;align-items:center;gap:6px}
+.spk{display:inline-block;width:18px;height:18px;flex:0 0 auto;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.75;vertical-align:-2px}
+button.word:hover{background:#f6e3b4}
+.say{background:none;border:0;color:var(--red);font-size:inherit;padding:0;text-align:left;border-bottom:2px dotted var(--red)}
+.speaking{background:var(--mus)!important;border-style:solid!important}
+.sayhint{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--grey);margin:-8px 0 14px}
+.accent{display:inline-flex;border:2px solid var(--ink);border-radius:20px;overflow:hidden}
+.accent button{border:0;background:var(--card);font:inherit;font-weight:600;font-size:13px;padding:3px 10px;cursor:pointer;color:var(--ink)}
+.accent button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .slides{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 16px;-webkit-overflow-scrolling:touch}
 .slides img{flex:0 0 auto;width:min(78vw,340px);aspect-ratio:9/16;border:3px solid var(--ink);border-radius:12px;scroll-snap-align:start;background:var(--folder);cursor:zoom-in}
 .hint{font-size:14px;color:var(--grey);margin-bottom:6px}
@@ -130,6 +140,39 @@ $('#chips').innerHTML=Object.entries(CATS).map(([k,v])=>`<button class="chip" da
 $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;cat=b.dataset.c;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderGrid()};
 $('#q').oninput=renderGrid;
 
+// ===== Phát âm (Web Speech API, chạy ngay trên trình duyệt) =====
+const TTS='speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+let ACC='en-US';try{ACC=localStorage.getItem('acc')||'en-US'}catch(_){}
+let VOICES=[];
+function loadVoices(){VOICES=TTS?speechSynthesis.getVoices():[]}
+if(TTS){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+const GOOD=/(Samantha|Ava|Allison|Susan|Zoe|Daniel|Serena|Kate|Arthur|Martha|Google US English|Google UK English|Aria|Jenny|Guy|Sonia|Libby|Ryan|Natural|Premium|Enhanced)/i;
+function langOf(t){if(/[\u4e00-\u9fff]/.test(t))return 'zh-CN';if(/[\u0400-\u04FF]/.test(t))return 'ru-RU';return ACC}
+function pickVoice(lang){
+  const L=lang.toLowerCase(),base=L.slice(0,2);
+  const norm=v=>v.lang.replace('_','-').toLowerCase();
+  let c=VOICES.filter(v=>norm(v)===L);
+  if(!c.length)c=VOICES.filter(v=>norm(v).startsWith(base));
+  return c.find(v=>GOOD.test(v.name)&&!/compact/i.test(v.name))||c.find(v=>v.localService)||c[0]||null;
+}
+function cleanSay(t){
+  return t.replace(/…|\.\.\./g,' ').replace(/\bsb's\b/g,"somebody's").replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something')
+   .replace(/[()]/g,' ').replace(/\s*\/\s*/g,', ').replace(/\s+/g,' ').trim();
+}
+let lastSay='',lastAt=0,slow=false;
+function speak(text,el){
+  if(!TTS)return;
+  const now=Date.now();
+  slow=(text===lastSay&&now-lastAt<6000)?!slow:false; lastSay=text; lastAt=now;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(cleanSay(text));
+  const lang=langOf(text); u.lang=lang; const v=pickVoice(lang); if(v)u.voice=v;
+  u.rate=slow?0.6:0.9; u.pitch=1;
+  document.querySelectorAll('.speaking').forEach(x=>x.classList.remove('speaking'));
+  if(el){el.classList.add('speaking');u.onend=u.onerror=()=>el.classList.remove('speaking')}
+  speechSynthesis.speak(u);
+}
+
 function renderGrid(){
   const q=norm($('#q').value.trim());
   const list=P.filter(p=>(cat==='all'||p.cat===cat)&&(!q||p.idx.includes(q))).slice().reverse();
@@ -148,17 +191,19 @@ function renderPost(n){
   const i=P.indexOf(p), prev=P[i-1], next=P[i+1];
   let h=`<div class="crumbs"><a class="btn" href="#">← Tất cả bài</a><span class="tag">BÀI #${pad(p.n)} · ${CATS[p.cat].toUpperCase()}</span></div>
   <h2>${esc(p.title)}</h2><p class="sub">${esc(p.sub)}</p>
-  <div class="words">${(p.words||[]).map(w=>`<span class="word">${esc(w)}</span>`).join('')}</div>
+  <div class="words">${(p.words||[]).map(w=>TTS?`<button class="word" data-say="${esc(w)}" title="Bấm để nghe phát âm"><i class="spk"></i>${esc(w)}</button>`:`<span class="word">${esc(w)}</span>`).join('')}</div>
+  ${TTS?`<div class="sayhint">Bấm vào từ để nghe phát âm, bấm lần nữa để nghe chậm. <span class="accent" role="group" aria-label="Giọng đọc"><button data-acc="en-US" aria-pressed="${ACC==='en-US'}">Giọng Mỹ</button><button data-acc="en-GB" aria-pressed="${ACC==='en-GB'}">Giọng Anh</button></span></div>`:''}
   <p class="hint">Vuốt ngang để xem hết ${p.imgs.length} ảnh, bấm vào ảnh để phóng to.</p>
   <div class="slides">${p.imgs.map((s,k)=>`<img src="${s}" ${k>1?'loading="lazy"':''} data-k="${k}" alt="Bài ${p.n}, ảnh ${k+1}">`).join('')}</div>`;
-  if(p.quiz)h+=`<div class="quiz"><b>CÂU ĐỐ</b><q>${esc(p.quiz)}</q>${p.ans?`<button class="btn" onclick="this.outerHTML='<span class=ans>${esc(p.ans)}</span>'">Xem đáp án</button>`:'<span>Comment đáp án trên TikTok nhé!</span>'}</div>`;
+  if(p.quiz)h+=`<div class="quiz"><b>CÂU ĐỐ</b><q>${esc(p.quiz)}</q>${p.ans?`<button class="btn" onclick="this.outerHTML='<button class=&quot;ans say&quot; data-say=&quot;${esc(p.ans)}&quot;>${esc(p.ans)}</button>'">Xem đáp án</button>`:'<span>Comment đáp án trên TikTok nhé!</span>'}</div>`;
   if(p.detail){
     h+=`<section class="detail"><h3>Nội dung chi tiết</h3>`+p.detail.map((d,k)=>{
       const m=d.head.match(/^(.+?)(\s\/.*|\s\(.*|:\s.*)?$/)||[0,d.head,''];
-      return `<div class="item"><h4>${k+1}. <span>${esc(m[1])}</span>${esc(m[2]||'')}</h4>${d.lines.map(fmtLine).join('')}</div>`}).join('')+`</section>`;
+      return `<div class="item"><h4>${k+1}. <span>${TTS?`<button class="say" data-say="${esc(m[1])}"><i class="spk"></i> ${esc(m[1])}</button>`:esc(m[1])}</span>${esc(m[2]||'')}</h4>${d.lines.map(fmtLine).join('')}</div>`}).join('')+`</section>`;
   }
   h+=`<div class="nav2">${prev?`<a class="btn" href="#bai-${prev.n}">← Bài ${prev.n}</a>`:'<span></span>'}${next?`<a class="btn" href="#bai-${next.n}">Bài ${next.n} →</a>`:''}</div>`;
   $('#post').innerHTML=h;
+  $('#post').onclick=e=>{const b=e.target.closest('[data-say]');if(b){speak(b.dataset.say,b);return}const a=e.target.closest('[data-acc]');if(a){ACC=a.dataset.acc;try{localStorage.setItem('acc',ACC)}catch(_){};document.querySelectorAll('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',x===a));}};
   $('#post .slides').onclick=e=>{if(e.target.tagName==='IMG')openLb(p,+e.target.dataset.k)};
   document.title=`Bài ${p.n}: ${p.title} · Thám Tử Ngôn Ngữ`;
   show('post'); window.scrollTo(0,0);
